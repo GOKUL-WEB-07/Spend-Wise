@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isValidPositiveAmount(amount) {
+      return amount is int && amount > 0;
+    }
+    
+    function isValidTransactionType(type) {
+      return type in ['income', 'expense', 'savings_in', 'savings_out'];
+    }
+
+    // User document match
+    match /users/{userId} {
+      allow read, update, delete: if isOwner(userId);
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      
+      // Transactions subcollection
+      match /transactions/{transactionId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) 
+          && isValidTransactionType(request.resource.data.type)
+          && isValidPositiveAmount(request.resource.data.amountMinor)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.dateKey is string
+          && request.resource.data.currency is string;
+          
+        allow update: if isOwner(userId)
+          && isValidTransactionType(request.resource.data.type)
+          && isValidPositiveAmount(request.resource.data.amountMinor)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.dateKey is string;
+      }
+      
+      // Categories subcollection
+      match /categories/{categoryId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Budgets subcollection (keyed by monthKey, e.g., '2025-05')
+      match /budgets/{monthKey} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Savings Goals subcollection
+      match /savingsGoals/{goalId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.name is string
+          && isValidPositiveAmount(request.resource.data.targetAmountMinor);
+      }
+      
+      // Recurring Rules subcollection
+      match /recurringRules/{ruleId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Quick Actions subcollection
+      match /quickActions/{actionId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
