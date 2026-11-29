@@ -50,11 +50,11 @@ SpendWise is a production-quality, responsive personal finance and expense manag
    - Target Savings Goals with progress tracking linked to savings transactions.
    - 6-Month historical income, expense, surplus, and savings dynamics chart.
 
-7. **Local-Storage, No-Login App**
+7. **Firebase-Powered, No-Login App**
    - Opens directly to the dashboard with no visible login or sign-up flow.
-   - Saves the profile, theme, transactions, budgets, categories, savings goals, and recurring rules in this browser.
+   - Saves the profile, theme, transactions, budgets, categories, savings goals, and recurring rules to Cloud Firestore.
    - Starts with no sample transactions, budgets, income, savings goals, or recurring rules.
-   - Starter categories are stored locally for convenience; no example financial records are created.
+   - Starter categories are seeded on first use; no example financial records are created.
 
 ---
 
@@ -62,7 +62,7 @@ SpendWise is a production-quality, responsive personal finance and expense manag
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts
 - **State & Context:** Centralized React Context (`AuthContext`, `FinanceContext`)
-- **Storage:** Browser `localStorage` (single-browser, single-device)
+- **Storage:** Firebase Cloud Firestore
 - **Testing:** Vitest (15+ unit tests covering calculation edge cases, leap years, forecasts, zero denominators)
 
 ---
@@ -90,6 +90,20 @@ Open `http://localhost:5173` in your browser.
 npm run build
 ```
 
+### GitHub Pages deployment
+
+The GitHub Actions workflow builds and deploys the app when changes are pushed to `main`. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**, then add these repository Actions secrets:
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+- `VITE_FIREBASE_MEASUREMENT_ID` (optional)
+
+The app is published at `https://gokul-web-07.github.io/Spend-Wise/`.
+
 ### 5. Install from a Browser
 
 Run the production build and preview server:
@@ -101,13 +115,13 @@ npm run preview
 
 Open the preview URL (usually `http://localhost:4173`) in Chrome or Edge, then use the browser's **Install SpendWise** option in the address bar or browser menu. Once installed, the app shell and static assets are cached for offline use. The app must be served from HTTPS or localhost for browser installation and offline support.
 
-App data remains in this browser's local storage; installing the PWA does not sync data to other devices.
+The installed app uses the same Firestore data as the website.
 
 ---
 
-## 💾 Local Data
+## 💾 Firestore Data
 
-The app does not require Firebase configuration or an internet connection to save data. Your records stay in this browser and are not synced to other devices. Clearing the browser's site data will permanently remove them, so export transaction CSVs when you need a separate copy.
+The app requires Firebase configuration and an internet connection. Data is stored in Cloud Firestore rather than in browser storage.
 
 ---
 
