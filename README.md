@@ -50,11 +50,11 @@ SpendWise is a production-quality, responsive personal finance and expense manag
    - Target Savings Goals with progress tracking linked to savings transactions.
    - 6-Month historical income, expense, surplus, and savings dynamics chart.
 
-7. **Firebase Architecture & Security**
-   - Modular Firebase Web SDK v10/v11 (`firebase/auth`, `firebase/firestore`).
-   - Strict `firestore.rules` validating ownership (`request.auth.uid == userId`), transaction types, and positive integer amounts.
-   - Firestore composite indexes (`firestore.indexes.json`).
-   - Seamless Dual Mode: If `.env` is configured with Firebase credentials, it connects directly to live Cloud Firestore; if credentials are not yet added, it seamlessly operates in Interactive Local Demo mode with zero crashes.
+7. **Local-Storage, No-Login App**
+   - Opens directly to the dashboard with no visible login or sign-up flow.
+   - Saves the profile, theme, transactions, budgets, categories, savings goals, and recurring rules in this browser.
+   - Starts with no sample transactions, budgets, income, savings goals, or recurring rules.
+   - Starter categories are stored locally for convenience; no example financial records are created.
 
 ---
 
@@ -62,7 +62,7 @@ SpendWise is a production-quality, responsive personal finance and expense manag
 
 - **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts
 - **State & Context:** Centralized React Context (`AuthContext`, `FinanceContext`)
-- **Backend:** Firebase Authentication & Cloud Firestore
+- **Storage:** Browser `localStorage` (single-browser, single-device)
 - **Testing:** Vitest (15+ unit tests covering calculation edge cases, leap years, forecasts, zero denominators)
 
 ---
@@ -90,31 +90,24 @@ Open `http://localhost:5173` in your browser.
 npm run build
 ```
 
+### 5. Install from a Browser
+
+Run the production build and preview server:
+
+```bash
+npm run build
+npm run preview
+```
+
+Open the preview URL (usually `http://localhost:4173`) in Chrome or Edge, then use the browser's **Install SpendWise** option in the address bar or browser menu. Once installed, the app shell and static assets are cached for offline use. The app must be served from HTTPS or localhost for browser installation and offline support.
+
+App data remains in this browser's local storage; installing the PWA does not sync data to other devices.
+
 ---
 
-## 🔐 Firebase Setup Guide
+## 💾 Local Data
 
-To connect SpendWise to your live Firebase project:
-
-1. Visit [Firebase Console](https://console.firebase.google.com/) and create a new project.
-2. Under **Build > Authentication**, enable **Email/Password** and **Google** providers.
-3. Under **Build > Firestore Database**, create a database in production mode.
-4. Go to **Project Settings > General > Your apps**, select **Web app**, and copy the configuration keys.
-5. Create a `.env` file in the project root based on `.env.example`:
-
-```env
-VITE_FIREBASE_API_KEY=AIzaSy...
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=1234567890
-VITE_FIREBASE_APP_ID=1:1234567890:web:...
-```
-
-6. Deploy Security Rules & Indexes via Firebase CLI:
-```bash
-firebase deploy --only firestore:rules,firestore:indexes
-```
+The app does not require Firebase configuration or an internet connection to save data. Your records stay in this browser and are not synced to other devices. Clearing the browser's site data will permanently remove them, so export transaction CSVs when you need a separate copy.
 
 ---
 

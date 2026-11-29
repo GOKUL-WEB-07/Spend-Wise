@@ -35,6 +35,7 @@ export const BudgetsPage: React.FC = () => {
   const [budgetInput, setBudgetInput] = useState('');
   const [categoryInputs, setCategoryInputs] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const openEditModal = () => {
     const curMajor = minorToMajor(financialSummary.monthlyBudgetMinor, currency);
@@ -54,6 +55,7 @@ export const BudgetsPage: React.FC = () => {
   const handleSaveBudget = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setSaveError(null);
     try {
       const parsedMajor = parseFloat(budgetInput) || 0;
       const budgetMinor = majorToMinor(parsedMajor, currency);
@@ -70,6 +72,7 @@ export const BudgetsPage: React.FC = () => {
       setIsEditModalOpen(false);
     } catch (err) {
       console.error('Failed to update budget:', err);
+      setSaveError(err instanceof Error ? err.message : 'Could not save your budget.');
     } finally {
       setIsSaving(false);
     }
@@ -303,6 +306,11 @@ export const BudgetsPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleSaveBudget} className="space-y-4">
+          {saveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+              {saveError}
+            </p>
+          )}
           <Input
             label={`Total Monthly Budget Target (${currency})`}
             type="number"

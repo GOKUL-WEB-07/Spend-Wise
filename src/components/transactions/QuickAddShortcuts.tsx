@@ -17,6 +17,7 @@ export const QuickAddShortcuts: React.FC = () => {
 
   const [savingActionId, setSavingActionId] = useState<string | null>(null);
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Quick edit modal state when modifying amount on click
   const [selectedAction, setSelectedAction] = useState<QuickAction | null>(null);
@@ -24,6 +25,7 @@ export const QuickAddShortcuts: React.FC = () => {
 
   const handleQuickSave = async (action: QuickAction, customAmountMinor?: number) => {
     setSavingActionId(action.id);
+    setError(null);
     try {
       const now = new Date();
       await createTransaction({
@@ -32,6 +34,7 @@ export const QuickAddShortcuts: React.FC = () => {
         amountMinor: customAmountMinor ?? action.defaultAmountMinor,
         currency,
         categoryId: action.categoryId,
+        subCategory: action.subCategory || action.name,
         paymentMethod: action.paymentMethod,
         dateKey: toDateKey(now),
         monthKey: toMonthKey(now),
@@ -44,6 +47,7 @@ export const QuickAddShortcuts: React.FC = () => {
       setSelectedAction(null);
     } catch (err) {
       console.error('Quick add error:', err);
+      setError(err instanceof Error ? err.message : 'Could not save this transaction.');
     } finally {
       setSavingActionId(null);
     }
@@ -55,14 +59,21 @@ export const QuickAddShortcuts: React.FC = () => {
     setCustomAmount(minorToMajor(action.defaultAmountMinor, currency).toString());
   };
 
+  if (!quickActions.length) return null;
+
   return (
     <div className="space-y-2">
+      {error && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+          {error}
+        </p>
+      )}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-          <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 animate-bounce" />
           <span>Quick Add Shortcuts</span>
         </div>
-        <span className="text-[11px] text-text-secondary">Tap to instant-log</span>
+        <span className="text-[11px] text-text-secondary dark:text-slate-400">1-tap fast logging</span>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
@@ -75,26 +86,26 @@ export const QuickAddShortcuts: React.FC = () => {
             <div
               key={action.id}
               onClick={() => !isSaving && handleQuickSave(action)}
-              className="group relative flex flex-col items-center justify-center p-3 rounded-xl border border-border bg-white hover:border-primary/50 hover:bg-slate-50/80 active:scale-95 transition-all cursor-pointer shadow-sm text-center"
+              className="group relative flex flex-col items-center justify-center p-3 rounded-xl border border-border dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-primary/50 dark:hover:border-primary/50 hover:bg-slate-50/80 dark:hover:bg-slate-800/80 active:scale-95 transition-all duration-200 cursor-pointer shadow-sm hover:shadow-card-hover hover:-translate-y-0.5 text-center"
             >
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center mb-1.5 transition-transform group-hover:scale-105"
-                style={{ backgroundColor: `${category?.color || '#3B82F6'}15`, color: category?.color || '#3B82F6' }}
+                className="w-10 h-10 rounded-full flex items-center justify-center mb-1.5 transition-transform duration-200 group-hover:scale-110"
+                style={{ backgroundColor: `${category?.color || '#3B82F6'}20`, color: category?.color || '#3B82F6' }}
               >
                 {isSaving ? (
                   <Loader2 className="w-4 h-4 animate-spin text-primary" />
                 ) : isSuccess ? (
-                  <Check className="w-4 h-4 text-emerald-600 animate-in zoom-in" />
+                  <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400 animate-in zoom-in" />
                 ) : (
                   <CategoryIcon name={action.icon} className="w-4 h-4" />
                 )}
               </div>
 
-              <span className="text-xs font-semibold text-text-primary truncate max-w-full">
+              <span className="text-xs font-semibold text-text-primary dark:text-slate-100 truncate max-w-full">
                 {action.name}
               </span>
 
-              <span className="text-[11px] font-medium text-text-secondary tabular-nums">
+              <span className="text-[11px] font-medium text-text-secondary dark:text-slate-400 tabular-nums">
                 {formatCurrency(action.defaultAmountMinor, currency, profile?.locale, { showDecimals: false })}
               </span>
 
@@ -102,7 +113,7 @@ export const QuickAddShortcuts: React.FC = () => {
               <button
                 onClick={(e) => openAdjustModal(e, action)}
                 title="Adjust amount"
-                className="absolute top-1 right-1 p-1 rounded-md text-slate-300 hover:text-slate-600 hover:bg-slate-100 transition-colors opacity-0 group-hover:opacity-100"
+                className="absolute top-1 right-1 p-1 rounded-md text-slate-300 dark:text-slate-600 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors opacity-0 group-hover:opacity-100"
               >
                 <Edit2 className="w-3 h-3" />
               </button>
@@ -131,7 +142,7 @@ export const QuickAddShortcuts: React.FC = () => {
               autoFocus
               required
             />
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <Button variant="outline" size="sm" onClick={() => setSelectedAction(null)}>
                 Cancel
               </Button>

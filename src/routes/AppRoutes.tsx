@@ -1,5 +1,6 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { DashboardPage } from '@/pages/DashboardPage';
@@ -8,47 +9,49 @@ import { AnalyticsPage } from '@/pages/AnalyticsPage';
 import { BudgetsPage } from '@/pages/BudgetsPage';
 import { SavingsPage } from '@/pages/SavingsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
-import { LoginPage } from '@/pages/LoginPage';
-import { SignUpPage } from '@/pages/SignUpPage';
-import { Loader2 } from 'lucide-react';
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading } = useAuth();
+const LocalStorageStartup: React.FC = () => {
+  const { user, loading, error, retry } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center bg-background text-text-primary">
         <div className="flex flex-col items-center gap-2">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-xs text-text-secondary">Loading SpendWise...</p>
+          <p className="text-xs text-text-secondary">Loading your saved data...</p>
         </div>
       </div>
     );
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-background p-4 text-text-primary">
+        <div role="alert" className="w-full max-w-lg rounded-xl border border-red-200 bg-white p-6 shadow-card dark:border-red-900 dark:bg-slate-900">
+          <h1 className="text-lg font-semibold">Could not load local data</h1>
+          <p className="mt-2 text-sm text-text-secondary">{error || 'Browser storage could not be initialized.'}</p>
+          <p className="mt-2 text-xs text-text-secondary">
+            Check that this browser allows site data to be stored, then try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => void retry()}
+            className="mt-4 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-hover"
+          >
+            Try again
+          </button>
+        </div>
+      </main>
+    );
   }
 
-  return <>{children}</>;
+  return <Outlet />;
 };
 
-export const AppRoutes: React.FC = () => {
-  return (
-    <Routes>
-      {/* Public Auth Routes */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignUpPage />} />
-
-      {/* Protected App Routes */}
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <AppLayout />
-          </ProtectedRoute>
-        }
-      >
+export const AppRoutes: React.FC = () => (
+  <Routes>
+    <Route path="/" element={<LocalStorageStartup />}>
+      <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
@@ -57,9 +60,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="savings" element={<SavingsPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
-
-      {/* Catch-all redirect */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
-  );
-};
+    </Route>
+    <Route path="*" element={<Navigate to="/dashboard" replace />} />
+  </Routes>
+);

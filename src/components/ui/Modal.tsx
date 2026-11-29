@@ -43,7 +43,7 @@ export const Modal: React.FC<ModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div
         className="fixed inset-0"
         onClick={onClose}
@@ -53,18 +53,18 @@ export const Modal: React.FC<ModalProps> = ({
         role="dialog"
         aria-modal="true"
         className={cn(
-          'relative w-full bg-white rounded-2xl shadow-elevated border border-border p-6 z-10 max-h-[90vh] overflow-y-auto transform transition-all',
+          'relative w-full bg-white dark:bg-slate-900 rounded-2xl shadow-elevated border border-border dark:border-slate-800 p-6 z-10 max-h-[90vh] overflow-y-auto transform transition-all animate-in zoom-in-95 duration-150',
           maxWidths[maxWidth]
         )}
       >
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
           <div>
-            {title && <h3 className="text-lg font-semibold text-text-primary">{title}</h3>}
-            {description && <p className="text-xs text-text-secondary mt-0.5">{description}</p>}
+            {title && <h3 className="text-lg font-semibold text-text-primary dark:text-slate-100">{title}</h3>}
+            {description && <p className="text-xs text-text-secondary dark:text-slate-400 mt-0.5">{description}</p>}
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             aria-label="Close"
           >
             <X className="w-5 h-5" />

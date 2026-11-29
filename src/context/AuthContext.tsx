@@ -1,190 +1,129 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import {
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut,
-  sendPasswordResetEmail,
-  GoogleAuthProvider,
-  signInWithPopup,
-  onAuthStateChanged,
-  type User,
-} from 'firebase/auth';
-import { auth, isFirebaseConfigured } from '@/lib/firebase/config';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { UserProfile } from '@/types';
-import { getUserProfile, saveUserProfile } from '@/services/dbService';
+import { getUserProfile, saveUserProfile, SHARED_USER_ID } from '@/services/dbService';
+import { isFirebaseConfigured } from '@/lib/firebase/config';
+
+interface AppUser {
+  uid: string;
+  email: string;
+  displayName: string;
+}
 
 interface AuthContextType {
-  user: User | { uid: string; email: string; displayName: string } | null;
+  user: AppUser | null;
   profile: UserProfile | null;
   loading: boolean;
+  error: string | null;
+  theme: 'light' | 'dark';
   isFirebaseLive: boolean;
-  login: (email: string, pass: string) => Promise<void>;
-  register: (email: string, pass: string, name: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
-  logout: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  updateProfileData: (data: Partial<UserProfile>) => Promise<void>;
+  toggleTheme: () => Promise<void>;
+  retry: () => Promise<void>;
   completeOnboarding: (data: Partial<UserProfile>) => Promise<void>;
+  updateProfileData: (data: Partial<UserProfile>) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const DEMO_USER = {
-  uid: 'demo_user_spendwise',
-  email: 'gokul@spendwise.app',
-  displayName: 'Gokul G',
-};
+function createSharedUser(): AppUser {
+  return {
+    uid: SHARED_USER_ID,
+    email: '',
+    displayName: 'SpendWise User',
+  };
+}
+
+function buildDefaultProfile(user: AppUser): UserProfile {
+  return {
+    uid: user.uid,
+    displayName: user.displayName,
+    email: user.email,
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    locale: 'en-IN',
+    monthlyIncomePreference: 'fixed_plus_variable',
+    onboardingCompleted: true,
+  };
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | typeof DEMO_USER | null>(null);
+  const [user, setUser] = useState<AppUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    const saved = localStorage.getItem('spendwise_theme');
+    return saved === 'dark' || saved === 'light' ? saved : 'light';
+  });
+  const startupStarted = useRef(false);
   const isFirebaseLive = isFirebaseConfigured();
 
-  // Load user profile when user changes
   useEffect(() => {
-    async function loadProfile(uid: string) {
-      try {
-        let p = await getUserProfile(uid);
-        if (!p) {
-          // Initialize fresh profile
-          p = {
-            uid,
-            displayName: user?.displayName || 'User',
-            email: user?.email || '',
-            currency: 'INR',
-            timezone: 'Asia/Kolkata',
-            locale: 'en-IN',
-            monthlyIncomePreference: 'fixed_plus_variable',
-            monthlyIncomeMinor: 6500000,
-            monthlyBudgetMinor: 2500000,
-            onboardingCompleted: false,
-          };
-          await saveUserProfile(p);
-        }
-        setProfile(p);
-      } catch (err) {
-        console.error('Error loading profile:', err);
-      }
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.style.colorScheme = theme;
+    localStorage.setItem('spendwise_theme', theme);
+  }, [theme]);
 
-    if (user?.uid) {
-      loadProfile(user.uid);
-    } else {
-      setProfile(null);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (isFirebaseLive && auth) {
-      const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
-        setUser(firebaseUser);
-        setLoading(false);
-      });
-      return () => unsubscribe();
-    } else {
-      // In local demo mode, auto-login with demo user so all screens can be immediately explored
-      const savedUser = localStorage.getItem('spendwise_auth_user');
-      if (savedUser) {
-        try {
-          setUser(JSON.parse(savedUser));
-        } catch {
-          setUser(DEMO_USER);
-        }
-      } else {
-        setUser(DEMO_USER);
+  const initializeFirebaseProfile = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const sharedUser = createSharedUser();
+      let userProfile = await getUserProfile(sharedUser.uid);
+      if (!userProfile) {
+        userProfile = buildDefaultProfile(sharedUser);
+        await saveUserProfile(userProfile);
       }
+
+      setUser(sharedUser);
+      setProfile(userProfile);
+      if (userProfile.theme) {
+        setTheme(userProfile.theme);
+      }
+    } catch (initializationError) {
+      console.error('Firebase startup error:', initializationError);
+      setError(
+        initializationError instanceof Error
+          ? initializationError.message
+          : 'Could not connect to Firebase Firestore. Check your network and Firestore rules.'
+      );
+    } finally {
       setLoading(false);
     }
-  }, [isFirebaseLive]);
+  }, []);
 
-  const login = async (email: string, pass: string) => {
-    if (isFirebaseLive && auth) {
-      const cred = await signInWithEmailAndPassword(auth, email, pass);
-      setUser(cred.user);
-    } else {
-      const u = { uid: 'user_' + btoa(email).substr(0, 8), email, displayName: email.split('@')[0] };
-      setUser(u);
-      localStorage.setItem('spendwise_auth_user', JSON.stringify(u));
-    }
-  };
-
-  const register = async (email: string, pass: string, name: string) => {
-    if (isFirebaseLive && auth) {
-      const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      setUser(cred.user);
-      const newProfile: UserProfile = {
-        uid: cred.user.uid,
-        displayName: name,
-        email,
-        currency: 'INR',
-        timezone: 'Asia/Kolkata',
-        locale: 'en-IN',
-        monthlyIncomePreference: 'fixed',
-        onboardingCompleted: false,
-        createdAt: new Date().toISOString(),
-      };
-      await saveUserProfile(newProfile);
-      setProfile(newProfile);
-    } else {
-      const u = { uid: 'user_' + btoa(email).substr(0, 8), email, displayName: name };
-      setUser(u);
-      localStorage.setItem('spendwise_auth_user', JSON.stringify(u));
-      const newProfile: UserProfile = {
-        uid: u.uid,
-        displayName: name,
-        email,
-        currency: 'INR',
-        timezone: 'Asia/Kolkata',
-        locale: 'en-IN',
-        monthlyIncomePreference: 'fixed',
-        onboardingCompleted: false,
-        createdAt: new Date().toISOString(),
-      };
-      await saveUserProfile(newProfile);
-      setProfile(newProfile);
-    }
-  };
-
-  const loginWithGoogle = async () => {
-    if (isFirebaseLive && auth) {
-      const provider = new GoogleAuthProvider();
-      const cred = await signInWithPopup(auth, provider);
-      setUser(cred.user);
-    } else {
-      const u = { uid: 'google_user_demo', email: 'google.user@example.com', displayName: 'Google Explorer' };
-      setUser(u);
-      localStorage.setItem('spendwise_auth_user', JSON.stringify(u));
-    }
-  };
-
-  const logout = async () => {
-    if (isFirebaseLive && auth) {
-      await signOut(auth);
-    } else {
-      localStorage.removeItem('spendwise_auth_user');
-    }
-    setUser(null);
-    setProfile(null);
-  };
-
-  const resetPassword = async (email: string) => {
-    if (isFirebaseLive && auth) {
-      await sendPasswordResetEmail(auth, email);
-    } else {
-      console.info('Password reset simulated for demo email:', email);
-    }
-  };
+  useEffect(() => {
+    if (startupStarted.current) return;
+    startupStarted.current = true;
+    void initializeFirebaseProfile();
+  }, [initializeFirebaseProfile]);
 
   const updateProfileData = async (data: Partial<UserProfile>) => {
-    if (!profile) return;
-    const updated = { ...profile, ...data, updatedAt: new Date().toISOString() };
-    await saveUserProfile(updated);
-    setProfile(updated);
+    if (!user) throw new Error('User profile is not ready.');
+    const updatedProfile = {
+      ...(profile ?? buildDefaultProfile(user)),
+      ...data,
+      uid: user.uid,
+      updatedAt: new Date().toISOString(),
+    };
+    await saveUserProfile(updatedProfile);
+    setProfile(updatedProfile);
+    setError(null);
+    if (data.theme) setTheme(data.theme);
   };
 
   const completeOnboarding = async (data: Partial<UserProfile>) => {
     await updateProfileData({ ...data, onboardingCompleted: true });
+  };
+
+  const toggleTheme = async () => {
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+    try {
+      await updateProfileData({ theme: nextTheme });
+      setError(null);
+    } catch (themeError) {
+      console.error('Theme update error:', themeError);
+    }
   };
 
   return (
@@ -193,14 +132,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         user,
         profile,
         loading,
+        error,
+        theme,
         isFirebaseLive,
-        login,
-        register,
-        loginWithGoogle,
-        logout,
-        resetPassword,
-        updateProfileData,
+        toggleTheme,
+        retry: initializeFirebaseProfile,
         completeOnboarding,
+        updateProfileData,
       }}
     >
       {children}

@@ -27,19 +27,19 @@ export const Badge: React.FC<BadgeProps> = ({ className, variant = 'default', ty
   }
 
   const variants = {
-    default: 'bg-slate-100 text-slate-700 border-slate-200',
-    success: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    danger: 'bg-rose-50 text-rose-700 border-rose-200',
-    warning: 'bg-amber-50 text-amber-700 border-amber-200',
-    info: 'bg-teal-50 text-teal-700 border-teal-200',
-    purple: 'bg-purple-50 text-purple-700 border-purple-200',
-    outline: 'border border-border text-slate-600 bg-transparent',
+    default: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+    success: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
+    danger: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800',
+    warning: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
+    info: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-800',
+    purple: 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 border-purple-200 dark:border-purple-800',
+    outline: 'border border-border dark:border-slate-700 text-slate-600 dark:text-slate-400 bg-transparent',
   };
 
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border tabular-nums',
+        'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border tabular-nums transition-colors',
         variants[computedVariant],
         className
       )}

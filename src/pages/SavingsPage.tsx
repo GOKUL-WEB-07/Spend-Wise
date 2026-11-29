@@ -58,6 +58,7 @@ export const SavingsPage: React.FC = () => {
   const [targetDate, setTargetDate] = useState('');
   const [description, setDescription] = useState('');
   const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Delete goal state
   const [deletingGoal, setDeletingGoal] = useState<SavingsGoal | null>(null);
@@ -88,6 +89,7 @@ export const SavingsPage: React.FC = () => {
     if (!parsedTarget || parsedTarget <= 0 || !goalName.trim()) return;
 
     setIsSavingGoal(true);
+    setSaveError(null);
     try {
       const targetMinor = majorToMinor(parsedTarget, currency);
       const currentMinor = majorToMinor(parseFloat(currentAmount) || 0, currency);
@@ -116,6 +118,7 @@ export const SavingsPage: React.FC = () => {
       setIsGoalModalOpen(false);
     } catch (err) {
       console.error('Save goal error:', err);
+      setSaveError(err instanceof Error ? err.message : 'Could not save this savings goal.');
     } finally {
       setIsSavingGoal(false);
     }
@@ -176,7 +179,7 @@ export const SavingsPage: React.FC = () => {
       </div>
 
       {/* Core Financial Surplus vs Allocation Breakdown */}
-      <Card className="border-teal-200 bg-gradient-to-br from-white via-teal-50/20 to-white">
+      <Card className="border-teal-200 bg-gradient-to-br from-white via-teal-50/20 to-white dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 dark:border-slate-800">
         <CardHeader className="pb-3 border-teal-100">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-teal-100 text-teal-700">
@@ -193,7 +196,7 @@ export const SavingsPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
           {/* Monthly Income */}
-          <div className="p-3.5 rounded-xl bg-white border border-border shadow-xs">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-border dark:border-slate-700 shadow-xs">
             <span className="text-xs text-text-secondary font-medium">Monthly Income</span>
             <p className="text-xl font-bold text-emerald-600 mt-1 tabular-nums">
               {formatCurrency(financialSummary.monthIncomeMinor, currency, locale)}
@@ -202,7 +205,7 @@ export const SavingsPage: React.FC = () => {
           </div>
 
           {/* Monthly Expenses */}
-          <div className="p-3.5 rounded-xl bg-white border border-border shadow-xs">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-border dark:border-slate-700 shadow-xs">
             <span className="text-xs text-text-secondary font-medium">Monthly Expenses</span>
             <p className="text-xl font-bold text-rose-600 mt-1 tabular-nums">
               {formatCurrency(financialSummary.monthExpensesMinor, currency, locale)}
@@ -211,7 +214,7 @@ export const SavingsPage: React.FC = () => {
           </div>
 
           {/* Monthly Surplus */}
-          <div className="p-3.5 rounded-xl bg-white border border-border shadow-xs">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-border dark:border-slate-700 shadow-xs">
             <span className="text-xs text-text-secondary font-medium">Calculated Surplus</span>
             <p
               className={`text-xl font-bold mt-1 tabular-nums ${
@@ -226,7 +229,7 @@ export const SavingsPage: React.FC = () => {
           </div>
 
           {/* Net Savings Allocation */}
-          <div className="p-3.5 rounded-xl bg-white border border-border shadow-xs">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-border dark:border-slate-700 shadow-xs">
             <span className="text-xs text-text-secondary font-medium">Actual Savings Transfer</span>
             <p className="text-xl font-bold text-primary mt-1 tabular-nums">
               {formatCurrency(financialSummary.netSavingsAllocationMinor, currency, locale)}
@@ -238,7 +241,7 @@ export const SavingsPage: React.FC = () => {
         </div>
 
         {/* Unallocated Surplus Explanatory Banner */}
-        <div className="mt-4 p-3.5 rounded-xl bg-white border border-teal-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="mt-4 p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-teal-100 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="space-y-0.5">
             <span className="font-semibold text-slate-800">
               Unallocated Surplus: {formatCurrency(financialSummary.unallocatedSurplusMinor, currency, locale)}
@@ -398,6 +401,11 @@ export const SavingsPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleSaveGoal} className="space-y-4">
+          {saveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+              {saveError}
+            </p>
+          )}
           <Input
             label="Goal Name"
             placeholder="e.g. Emergency Fund, New Car, Goa Vacation"

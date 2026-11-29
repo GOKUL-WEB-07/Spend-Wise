@@ -15,7 +15,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={selectId} className="block text-xs font-medium text-slate-700">
+          <label htmlFor={selectId} className="block text-xs font-medium text-slate-700 dark:text-slate-300">
             {label}
             {props.required && <span className="text-red-500 ml-0.5">*</span>}
           </label>
@@ -24,7 +24,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={selectId}
           ref={ref}
           className={cn(
-            'block w-full rounded-lg border border-border bg-white px-3 py-2 text-sm text-text-primary focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors disabled:bg-slate-50 disabled:text-slate-500',
+            'block w-full rounded-lg border border-border dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-text-primary dark:text-slate-100 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-colors disabled:bg-slate-50 dark:disabled:bg-slate-900 disabled:text-slate-500',
             error && 'border-red-400 focus:border-red-500 focus:ring-red-500',
             className
           )}
@@ -38,8 +38,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               ))
             : children}
         </select>
-        {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
-        {helperText && !error && <p className="text-xs text-slate-500 mt-1">{helperText}</p>}
+        {error && <p className="text-xs text-red-600 dark:text-red-400 mt-1">{error}</p>}
+        {helperText && !error && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{helperText}</p>}
       </div>
     );
   }

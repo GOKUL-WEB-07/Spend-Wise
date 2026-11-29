@@ -12,6 +12,7 @@ import {
 import { useAuth } from './AuthContext';
 import {
   getTransactions,
+  subscribeToTransactions,
   addTransaction,
   updateTransaction,
   deleteTransaction,
@@ -46,6 +47,7 @@ interface FinanceContextType {
   selectedMonthKey: string;
   setSelectedMonthKey: (key: string) => void;
   loading: boolean;
+  error: string | null;
   financialSummary: FinancialSummary;
   categoryBreakdown: CategorySpending[];
   paymentBreakdown: Record<string, number>;
@@ -91,6 +93,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [savingsGoals, setSavingsGoals] = useState<SavingsGoal[]>([]);
   const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   const uid = user?.uid;
 
@@ -102,11 +105,13 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMonthlyBudget(null);
       setSavingsGoals([]);
       setRecurringRules([]);
+      setError(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
+    setError(null);
     try {
       const [txList, catList, qaList, budget, goals, recurring] = await Promise.all([
         getTransactions(uid),
@@ -125,6 +130,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setRecurringRules(recurring);
     } catch (err) {
       console.error('Error fetching finance data:', err);
+      setError(err instanceof Error ? err.message : 'Could not load your Firebase financial data.');
     } finally {
       setLoading(false);
     }
@@ -133,6 +139,21 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
+
+  // Real-time sync for transactions across mobile and desktop
+  useEffect(() => {
+    if (!uid) return;
+    const unsubscribe = subscribeToTransactions(
+      uid,
+      (txList) => {
+        setTransactions(txList);
+      },
+      (err) => {
+        console.error('Real-time sync error:', err);
+      }
+    );
+    return () => unsubscribe();
+  }, [uid]);
 
   // Derived budget minor
   const effectiveMonthlyBudgetMinor = useMemo(() => {
@@ -168,9 +189,9 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Transaction mutations
   const createTransaction = async (data: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => {
-    if (!uid) throw new Error('User not logged in');
+    if (!uid) throw new Error('Firebase user is not ready.');
     const newTx = await addTransaction(uid, data);
-    setTransactions(prev => [newTx, ...prev]);
+    setTransactions(prev => prev.some(t => t.id === newTx.id) ? prev : [newTx, ...prev]);
 
     // If linked to a savings goal, update goal's current amount
     if (data.goalId && (data.type === 'savings_in' || data.type === 'savings_out')) {
@@ -190,39 +211,39 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const editTransaction = async (id: string, data: Partial<Transaction>) => {
-    if (!uid) throw new Error('User not logged in');
+    if (!uid) throw new Error('Local user is not ready.');
     await updateTransaction(uid, id, data);
     setTransactions(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
   };
 
   const removeTransaction = async (id: string) => {
-    if (!uid) throw new Error('User not logged in');
+    if (!uid) throw new Error('Local user is not ready.');
     await deleteTransaction(uid, id);
     setTransactions(prev => prev.filter(t => t.id !== id));
   };
 
   // Category mutations
   const createCategory = async (cat: Category) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveCategory(uid, cat);
     setCategories(prev => [...prev, cat]);
   };
 
   const editCategory = async (cat: Category) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveCategory(uid, cat);
     setCategories(prev => prev.map(c => c.id === cat.id ? cat : c));
   };
 
   const removeCategory = async (id: string) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await deleteCategory(uid, id);
     setCategories(prev => prev.filter(c => c.id !== id));
   };
 
   // Quick Action mutations
   const updateQuickActionsList = async (actions: QuickAction[]) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveQuickActions(uid, actions);
     setQuickActions(actions);
   };
@@ -232,7 +253,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     limitMinor: number, 
     categoryLimits?: Record<string, number>
   ) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     const newBudget: MonthlyBudget = {
       monthKey: selectedMonthKey,
       monthlyLimitMinor: limitMinor,
@@ -244,38 +265,38 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Savings Goal mutations
   const createSavingsGoal = async (goal: SavingsGoal) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveSavingsGoal(uid, goal);
     setSavingsGoals(prev => [...prev, goal]);
   };
 
   const editSavingsGoal = async (goal: SavingsGoal) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveSavingsGoal(uid, goal);
     setSavingsGoals(prev => prev.map(g => g.id === goal.id ? goal : g));
   };
 
   const removeSavingsGoal = async (id: string) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await deleteSavingsGoal(uid, id);
     setSavingsGoals(prev => prev.filter(g => g.id !== id));
   };
 
   // Recurring rules mutations
   const createRecurringRule = async (rule: RecurringRule) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await saveRecurringRule(uid, rule);
     setRecurringRules(prev => [...prev, rule]);
   };
 
   const removeRecurringRule = async (id: string) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     await deleteRecurringRule(uid, id);
     setRecurringRules(prev => prev.filter(r => r.id !== id));
   };
 
   const toggleRecurringRule = async (id: string) => {
-    if (!uid) return;
+    if (!uid) throw new Error('Local user is not ready.');
     const rule = recurringRules.find(r => r.id === id);
     if (!rule) return;
     const updated = { ...rule, isActive: !rule.isActive };
@@ -295,6 +316,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         selectedMonthKey,
         setSelectedMonthKey,
         loading,
+        error,
         financialSummary,
         categoryBreakdown,
         paymentBreakdown,

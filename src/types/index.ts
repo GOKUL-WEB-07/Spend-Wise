@@ -15,6 +15,9 @@ export interface Transaction {
   amountMinor: number; // Stored in integer minor units (paise for INR: 2000 = ₹20.00)
   currency: string;    // e.g. 'INR', 'USD', 'EUR'
   categoryId: string;
+  subCategory?: string; // e.g. 'Bus', 'Auto', 'Metro', 'Cab / Taxi', 'Train', 'Fuel'
+  isSubscription?: boolean; // subscription tracker
+  subscriptionFrequency?: 'monthly' | 'quarterly' | 'yearly';
   paymentMethod: PaymentMethod;
   dateKey: string;     // YYYY-MM-DD in user's local timezone
   monthKey: string;    // YYYY-MM
@@ -34,6 +37,7 @@ export interface Category {
   color: string;
   isDefault?: boolean;
   budgetMinor?: number; // Optional monthly category budget in minor units
+  subCategories?: string[]; // e.g. ['Bus', 'Auto', 'Metro', 'Cab / Taxi', 'Train', 'Fuel']
 }
 
 export interface MonthlyBudget {
@@ -60,6 +64,7 @@ export interface QuickAction {
   name: string;
   defaultAmountMinor: number;
   categoryId: string;
+  subCategory?: string;
   paymentMethod: PaymentMethod;
   icon: string;
 }
@@ -87,10 +92,12 @@ export interface UserProfile {
   currency: string;          // default 'INR'
   timezone: string;          // default 'Asia/Kolkata'
   locale: string;            // default 'en-IN'
+  theme?: 'light' | 'dark';
   monthlyIncomePreference: 'fixed' | 'variable' | 'fixed_plus_variable';
   monthlyIncomeMinor?: number;
   monthlyBudgetMinor?: number;
   onboardingCompleted: boolean;
+  categoriesInitialized?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -121,6 +128,7 @@ export interface FinancialSummary {
   referenceDailyBudgetMinor: number;
   referenceWeeklyBudgetMinor: number;
   forecast: ForecastMetrics;
+  subscriptionsCostMonthlyMinor?: number; // total active monthly subscriptions cost
 }
 
 export interface CategorySpending {

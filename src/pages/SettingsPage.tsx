@@ -12,13 +12,9 @@ import { SUPPORTED_CURRENCIES, formatCurrency, minorToMajor, majorToMinor } from
 import { Category } from '@/types';
 import {
   User,
-  Sliders,
   FolderPlus,
   Trash2,
   Edit2,
-  Lock,
-  LogOut,
-  AlertTriangle,
   Check,
   Plus,
 } from 'lucide-react';
@@ -35,7 +31,7 @@ const ICONS = [
 ];
 
 export const SettingsPage: React.FC = () => {
-  const { profile, user, updateProfileData, logout, resetPassword, isFirebaseLive } = useAuth();
+  const { profile, updateProfileData } = useAuth();
   const { categories, createCategory, editCategory, removeCategory } = useFinance();
 
   const currency = profile?.currency || 'INR';
@@ -49,6 +45,7 @@ export const SettingsPage: React.FC = () => {
   );
   const [saveProfileSuccess, setSaveProfileSuccess] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [profileSaveError, setProfileSaveError] = useState<string | null>(null);
 
   // Category Modal state
   const [isCatModalOpen, setIsCatModalOpen] = useState(false);
@@ -58,13 +55,12 @@ export const SettingsPage: React.FC = () => {
   const [catColor, setCatColor] = useState('#3B82F6');
   const [catBudget, setCatBudget] = useState('');
   const [deletingCat, setDeletingCat] = useState<Category | null>(null);
-
-  // Password reset message
-  const [resetSent, setResetSent] = useState(false);
+  const [categorySaveError, setCategorySaveError] = useState<string | null>(null);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingProfile(true);
+    setProfileSaveError(null);
     try {
       const budgetMinor = monthlyBudgetMajor ? majorToMinor(parseFloat(monthlyBudgetMajor), selectedCurrency) : undefined;
       await updateProfileData({
@@ -77,6 +73,7 @@ export const SettingsPage: React.FC = () => {
       setTimeout(() => setSaveProfileSuccess(false), 2500);
     } catch (err) {
       console.error('Update profile error:', err);
+      setProfileSaveError(err instanceof Error ? err.message : 'Could not save your profile.');
     } finally {
       setIsSavingProfile(false);
     }
@@ -85,28 +82,34 @@ export const SettingsPage: React.FC = () => {
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!catName.trim()) return;
+    setCategorySaveError(null);
 
-    const budgetMinor = catBudget ? majorToMinor(parseFloat(catBudget), currency) : undefined;
+    try {
+      const budgetMinor = catBudget ? majorToMinor(parseFloat(catBudget), currency) : undefined;
 
-    if (editingCat) {
-      await editCategory({
-        ...editingCat,
-        name: catName.trim(),
-        icon: catIcon,
-        color: catColor,
-        budgetMinor,
-      });
-    } else {
-      await createCategory({
-        id: 'cat_' + Date.now(),
-        name: catName.trim(),
-        icon: catIcon,
-        color: catColor,
-        budgetMinor,
-      });
+      if (editingCat) {
+        await editCategory({
+          ...editingCat,
+          name: catName.trim(),
+          icon: catIcon,
+          color: catColor,
+          budgetMinor,
+        });
+      } else {
+        await createCategory({
+          id: 'cat_' + Date.now(),
+          name: catName.trim(),
+          icon: catIcon,
+          color: catColor,
+          budgetMinor,
+        });
+      }
+
+      setIsCatModalOpen(false);
+    } catch (err) {
+      console.error('Save category error:', err);
+      setCategorySaveError(err instanceof Error ? err.message : 'Could not save this category.');
     }
-
-    setIsCatModalOpen(false);
   };
 
   const openAddCategory = () => {
@@ -115,6 +118,7 @@ export const SettingsPage: React.FC = () => {
     setCatIcon('Folder');
     setCatColor(PALETTE[0]);
     setCatBudget('');
+    setCategorySaveError(null);
     setIsCatModalOpen(true);
   };
 
@@ -124,15 +128,8 @@ export const SettingsPage: React.FC = () => {
     setCatIcon(cat.icon);
     setCatColor(cat.color);
     setCatBudget(cat.budgetMinor ? minorToMajor(cat.budgetMinor, currency).toString() : '');
+    setCategorySaveError(null);
     setIsCatModalOpen(true);
-  };
-
-  const handlePasswordReset = async () => {
-    if (user?.email) {
-      await resetPassword(user.email);
-      setResetSent(true);
-      setTimeout(() => setResetSent(false), 4000);
-    }
   };
 
   return (
@@ -141,7 +138,7 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h2 className="text-xl font-bold text-text-primary">Settings & Preferences</h2>
         <p className="text-xs text-text-secondary mt-0.5">
-          Manage your personal profile, currency, custom categories and account security
+          Manage your preferences, currency and custom categories
         </p>
       </div>
 
@@ -155,19 +152,17 @@ export const SettingsPage: React.FC = () => {
         </CardHeader>
 
         <form onSubmit={handleSaveProfile} className="space-y-4 pt-1">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {profileSaveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+              {profileSaveError}
+            </p>
+          )}
+          <div className="grid grid-cols-1 gap-4">
             <Input
               label="Full Name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-            />
-
-            <Input
-              label="Email Address"
-              value={user?.email || ''}
-              disabled
-              helperText="Managed by authentication provider"
             />
           </div>
 
@@ -286,59 +281,6 @@ export const SettingsPage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Account Security & Logout */}
-      <Card className="border-slate-200">
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-slate-600" />
-            <CardTitle>Account & Security</CardTitle>
-          </div>
-        </CardHeader>
-
-        <div className="space-y-4 pt-1">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-50 rounded-xl">
-            <div>
-              <h5 className="text-xs font-semibold text-text-primary">Password Management</h5>
-              <p className="text-[11px] text-text-secondary mt-0.5">
-                Send a secure password reset link to your email address.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handlePasswordReset}
-              className="text-xs shrink-0 self-start sm:self-auto"
-            >
-              Reset Password
-            </Button>
-          </div>
-
-          {resetSent && (
-            <p className="text-xs text-emerald-600 font-medium">
-              A password reset link has been dispatched to {user?.email}.
-            </p>
-          )}
-
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-red-50/50 border border-red-100 rounded-xl">
-            <div>
-              <h5 className="text-xs font-semibold text-red-900">Sign Out of SpendWise</h5>
-              <p className="text-[11px] text-red-600/80 mt-0.5">
-                End your active session on this device.
-              </p>
-            </div>
-            <Button
-              variant="danger"
-              size="sm"
-              onClick={() => logout()}
-              className="text-xs shrink-0 self-start sm:self-auto"
-            >
-              <LogOut className="w-3.5 h-3.5 mr-1.5" />
-              <span>Log Out</span>
-            </Button>
-          </div>
-        </div>
-      </Card>
-
       {/* Category Edit/Create Modal */}
       <Modal
         isOpen={isCatModalOpen}
@@ -348,6 +290,11 @@ export const SettingsPage: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleSaveCategory} className="space-y-4">
+          {categorySaveError && (
+            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+              {categorySaveError}
+            </p>
+          )}
           <Input
             label="Category Name"
             placeholder="e.g. Pet Care, Subscriptions"

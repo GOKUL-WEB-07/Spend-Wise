@@ -54,7 +54,7 @@ export const RecentTransactionsList: React.FC<RecentTransactionsListProps> = ({ 
               <div
                 key={tx.id}
                 onClick={() => onEdit(tx)}
-                className="py-3 px-1 flex items-center justify-between hover:bg-slate-50/70 rounded-lg transition-colors cursor-pointer"
+                className="py-3 px-1 flex items-center justify-between hover:bg-slate-50/70 dark:hover:bg-slate-800/50 rounded-lg transition-colors cursor-pointer"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div

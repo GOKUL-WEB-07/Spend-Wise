@@ -12,13 +12,13 @@ import {
 import { useFinance } from '@/context/FinanceContext';
 import { useAuth } from '@/context/AuthContext';
 import { minorToMajor, formatCurrency } from '@/lib/formatters/currency';
-import { format, subDays, startOfWeek, addDays, parseISO } from 'date-fns';
+import { format, subDays, startOfWeek, addDays } from 'date-fns';
 
 type ViewMode = 'daily' | 'weekly' | 'monthly';
 
 export const SpendingChart: React.FC = () => {
   const { transactions } = useFinance();
-  const { profile } = useAuth();
+  const { profile, theme } = useAuth();
   const currency = profile?.currency || 'INR';
   const locale = profile?.locale || 'en-IN';
 
@@ -94,26 +94,28 @@ export const SpendingChart: React.FC = () => {
     return months;
   }, [transactions, viewMode, currency]);
 
+  const isDark = theme === 'dark';
+
   return (
     <Card className="h-full flex flex-col">
       <CardHeader className="flex-row items-center justify-between pb-3">
         <div>
           <CardTitle>Spending Overview</CardTitle>
-          <p className="text-xs text-text-secondary mt-0.5">
+          <p className="text-xs text-text-secondary dark:text-slate-400 mt-0.5">
             Compare expenses across {viewMode} periods
           </p>
         </div>
 
         {/* View toggle tabs */}
-        <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
+        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-xs font-medium">
           {(['daily', 'weekly', 'monthly'] as ViewMode[]).map((mode) => (
             <button
               key={mode}
               onClick={() => setViewMode(mode)}
-              className={`px-2.5 py-1 rounded-md capitalize transition-all ${
+              className={`px-2.5 py-1 rounded-md capitalize transition-all duration-150 ${
                 viewMode === mode
-                  ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 font-semibold shadow-xs scale-105'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {mode}
@@ -125,29 +127,30 @@ export const SpendingChart: React.FC = () => {
       <div className="flex-1 w-full min-h-[260px] pt-2">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#334155' : '#E2E8F0'} />
             <XAxis
               dataKey="label"
               tickLine={false}
-              axisLine={{ stroke: '#E2E8F0' }}
-              tick={{ fill: '#64748B', fontSize: 11 }}
+              axisLine={{ stroke: isDark ? '#334155' : '#E2E8F0' }}
+              tick={{ fill: isDark ? '#94A3B8' : '#64748B', fontSize: 11 }}
             />
             <YAxis
               tickLine={false}
               axisLine={false}
-              tick={{ fill: '#64748B', fontSize: 11 }}
+              tick={{ fill: isDark ? '#94A3B8' : '#64748B', fontSize: 11 }}
               tickFormatter={(val) => `${currency === 'INR' ? '₹' : '$'}${val}`}
             />
             <Tooltip
-              cursor={{ fill: '#F1F5F9' }}
+              cursor={{ fill: isDark ? '#1E293B' : '#F1F5F9' }}
               formatter={(val: number) => [
                 formatCurrency(val * 100, currency, locale),
                 'Expenses',
               ]}
               contentStyle={{
-                backgroundColor: '#FFFFFF',
+                backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                borderColor: isDark ? '#334155' : '#E2E8F0',
                 borderRadius: '8px',
-                border: '1px solid #E2E8F0',
+                color: isDark ? '#F8FAFC' : '#172033',
                 fontSize: '12px',
                 boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
               }}
@@ -157,6 +160,7 @@ export const SpendingChart: React.FC = () => {
               fill="#16A34A"
               radius={[6, 6, 0, 0]}
               maxBarSize={48}
+              animationDuration={800}
             />
           </BarChart>
         </ResponsiveContainer>

@@ -17,7 +17,6 @@ export default defineConfig({
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
           'charts-vendor': ['recharts'],
-          'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
           'date-vendor': ['date-fns'],
         },
       },

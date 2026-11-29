@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 
 export const FinancialInsights: React.FC = () => {
-  const { financialSummary, categoryBreakdown, transactions } = useFinance();
+  const { financialSummary, categoryBreakdown } = useFinance();
   const { profile } = useAuth();
   const currency = profile?.currency || 'INR';
   const locale = profile?.locale || 'en-IN';
@@ -27,7 +27,7 @@ export const FinancialInsights: React.FC = () => {
       list.push({
         type: 'info',
         icon: TrendingUp,
-        color: 'text-blue-600 bg-blue-50 border-blue-200',
+        color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 border-blue-200 dark:border-blue-800',
         title: `${topCat.categoryName} is your highest expense`,
         description: `It accounts for ${formatCurrency(topCat.totalAmountMinor, currency, locale)} (${topCat.percentage}%) of your total spending this month.`,
       });
@@ -39,7 +39,7 @@ export const FinancialInsights: React.FC = () => {
         list.push({
           type: 'danger',
           icon: AlertTriangle,
-          color: 'text-red-600 bg-red-50 border-red-200',
+          color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800',
           title: 'Monthly Budget Exceeded',
           description: `You have spent ${financialSummary.budgetUsagePercent}% of your monthly limit (${formatCurrency(
             financialSummary.monthExpensesMinor - financialSummary.monthlyBudgetMinor,
@@ -51,7 +51,7 @@ export const FinancialInsights: React.FC = () => {
         list.push({
           type: 'warning',
           icon: AlertTriangle,
-          color: 'text-amber-600 bg-amber-50 border-amber-200',
+          color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800',
           title: 'Budget Alert (Over 85%)',
           description: `You have used ${financialSummary.budgetUsagePercent}% of your budget. Only ${formatCurrency(
             financialSummary.remainingBudgetMinor,
@@ -63,7 +63,7 @@ export const FinancialInsights: React.FC = () => {
         list.push({
           type: 'success',
           icon: Target,
-          color: 'text-emerald-600 bg-emerald-50 border-emerald-200',
+          color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 border-emerald-200 dark:border-emerald-800',
           title: 'Budget On Track',
           description: `You have ${formatCurrency(
             financialSummary.remainingBudgetMinor,
@@ -80,7 +80,7 @@ export const FinancialInsights: React.FC = () => {
       list.push({
         type: 'prediction',
         icon: Sparkles,
-        color: 'text-purple-600 bg-purple-50 border-purple-200',
+        color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/60 border-purple-200 dark:border-purple-800',
         title: 'Projected Month-End Pace',
         description: `Based on your average daily spending of ${formatCurrency(
           financialSummary.forecast.dailyAverageMinor,
@@ -96,7 +96,7 @@ export const FinancialInsights: React.FC = () => {
         list.push({
           type: 'success',
           icon: CheckCircle2,
-          color: 'text-teal-600 bg-teal-50 border-teal-200',
+          color: 'text-teal-600 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/60 border-teal-200 dark:border-teal-800',
           title: 'Positive Cash Surplus',
           description: `You have retained a net surplus of ${formatCurrency(
             financialSummary.monthSurplusMinor,
@@ -108,7 +108,7 @@ export const FinancialInsights: React.FC = () => {
         list.push({
           type: 'danger',
           icon: AlertTriangle,
-          color: 'text-red-600 bg-red-50 border-red-200',
+          color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/60 border-red-200 dark:border-red-800',
           title: 'Expenses Exceed Income',
           description: `Expenses exceed recorded income by ${formatCurrency(
             Math.abs(financialSummary.monthSurplusMinor),
@@ -126,12 +126,12 @@ export const FinancialInsights: React.FC = () => {
     <Card className="h-full flex flex-col">
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+          <div className="p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400">
             <Lightbulb className="w-4 h-4" />
           </div>
           <div>
             <CardTitle>Automatic Financial Insights</CardTitle>
-            <p className="text-xs text-text-secondary mt-0.5">
+            <p className="text-xs text-text-secondary dark:text-slate-400 mt-0.5">
               Live intelligence derived from your transactions
             </p>
           </div>
@@ -140,7 +140,7 @@ export const FinancialInsights: React.FC = () => {
 
       {insights.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center py-8 text-center px-4">
-          <p className="text-xs text-text-secondary">
+          <p className="text-xs text-text-secondary dark:text-slate-400">
             Add more transactions to generate customized spending insights and forecasts.
           </p>
         </div>
@@ -151,14 +151,14 @@ export const FinancialInsights: React.FC = () => {
             return (
               <div
                 key={idx}
-                className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-slate-50 transition-colors flex items-start gap-3"
+                className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all duration-150 hover:-translate-y-0.5 flex items-start gap-3"
               >
                 <div className={`p-2 rounded-lg border shrink-0 ${insight.color}`}>
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="space-y-1 min-w-0">
-                  <h4 className="text-xs font-semibold text-text-primary">{insight.title}</h4>
-                  <p className="text-[11px] text-text-secondary leading-relaxed">
+                  <h4 className="text-xs font-semibold text-text-primary dark:text-slate-100">{insight.title}</h4>
+                  <p className="text-[11px] text-text-secondary dark:text-slate-400 leading-relaxed">
                     {insight.description}
                   </p>
                 </div>

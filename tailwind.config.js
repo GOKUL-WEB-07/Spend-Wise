@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,14 +8,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#F8FAFC',
-        surface: '#FFFFFF',
-        text: {
-          primary: '#172033',
-          secondary: '#64748B',
-          muted: '#94A3B8',
+        background: {
+          DEFAULT: 'var(--app-background)',
+          dark: 'var(--app-background-dark)',
         },
-        border: '#E2E8F0',
+        surface: {
+          DEFAULT: 'var(--app-surface)',
+          dark: 'var(--app-surface-dark)',
+          darker: 'var(--app-background-dark)',
+        },
+        text: {
+          primary: 'var(--app-text-primary)',
+          secondary: 'var(--app-text-secondary)',
+          muted: 'var(--app-text-muted)',
+          dark: 'var(--app-text-primary)',
+          'dark-secondary': 'var(--app-text-secondary)',
+        },
+        border: {
+          DEFAULT: 'var(--app-border)',
+          dark: 'var(--app-border)',
+        },
         primary: {
           DEFAULT: '#16A34A',
           hover: '#15803D',

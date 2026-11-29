@@ -20,10 +20,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen }) => {
   const [monthlyIncome, setMonthlyIncome] = useState('');
   const [monthlyBudget, setMonthlyBudget] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setError(null);
     try {
       const incMinor = monthlyIncome ? majorToMinor(parseFloat(monthlyIncome), currency) : undefined;
       const budMinor = monthlyBudget ? majorToMinor(parseFloat(monthlyBudget), currency) : undefined;
@@ -38,6 +40,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen }) => {
       });
     } catch (err) {
       console.error('Onboarding error:', err);
+      setError(err instanceof Error ? err.message : 'Could not save your preferences.');
     } finally {
       setIsSubmitting(false);
     }
@@ -46,16 +49,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ isOpen }) => {
   return (
     <Modal isOpen={isOpen} onClose={() => {}} maxWidth="md">
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary mx-auto flex items-center justify-center mb-3">
+        <div className="w-12 h-12 rounded-2xl bg-primary/10 dark:bg-emerald-950/60 text-primary dark:text-emerald-300 mx-auto flex items-center justify-center mb-3">
           <Sparkles className="w-6 h-6" />
         </div>
-        <h3 className="text-xl font-bold text-slate-900">Welcome to SpendWise</h3>
+        <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">Welcome to SpendWise</h3>
         <p className="text-xs text-text-secondary mt-1">
           Set up your preferences to personalize your financial insights and predictions.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4 text-left">
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/60 dark:text-red-300">
+            {error}
+          </div>
+        )}
+
         <Input
           label="Your Name"
           value={name}
