@@ -10,7 +10,7 @@ import { BudgetsPage } from '@/pages/BudgetsPage';
 import { SavingsPage } from '@/pages/SavingsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
-const LocalStorageStartup: React.FC = () => {
+const FirebaseStartup: React.FC = () => {
   const { user, loading, error, retry } = useAuth();
 
   if (loading) {
@@ -28,10 +28,10 @@ const LocalStorageStartup: React.FC = () => {
     return (
       <main className="min-h-screen flex items-center justify-center bg-background p-4 text-text-primary">
         <div role="alert" className="w-full max-w-lg rounded-xl border border-red-200 bg-white p-6 shadow-card dark:border-red-900 dark:bg-slate-900">
-          <h1 className="text-lg font-semibold">Could not load local data</h1>
-          <p className="mt-2 text-sm text-text-secondary">{error || 'Browser storage could not be initialized.'}</p>
+          <h1 className="text-lg font-semibold">Could not connect to your account</h1>
+          <p className="mt-2 text-sm text-text-secondary">{error || 'Firebase could not be initialized.'}</p>
           <p className="mt-2 text-xs text-text-secondary">
-            Check that this browser allows site data to be stored, then try again.
+            Check your connection and confirm Anonymous sign-in is enabled in Firebase Authentication.
           </p>
           <button
             type="button"
@@ -50,7 +50,7 @@ const LocalStorageStartup: React.FC = () => {
 
 export const AppRoutes: React.FC = () => (
   <Routes>
-    <Route path="/" element={<LocalStorageStartup />}>
+    <Route path="/" element={<FirebaseStartup />}>
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />

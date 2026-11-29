@@ -69,7 +69,7 @@ export const AppLayout: React.FC = () => {
         <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-150">
           {error ? (
             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200">
-              <p>Could not load your local data: {error}</p>
+              <p>Could not load your Firebase data: {error}</p>
               <button
                 type="button"
                 onClick={() => void refreshData()}
@@ -80,7 +80,7 @@ export const AppLayout: React.FC = () => {
             </div>
           ) : loading ? (
             <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-text-secondary" role="status">
-              Loading your local data...
+              Loading your Firebase data...
             </div>
           ) : (
             <Outlet context={{

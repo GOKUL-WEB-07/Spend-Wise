@@ -61,16 +61,17 @@ import {
   deleteCategory,
   getCategories,
   getTransactions,
-  SHARED_USER_ID,
 } from './dbService';
 
 describe('Firebase Firestore dbService', () => {
+  const userId = 'test-user-uid';
+
   beforeEach(() => {
     mockDocs.clear();
   });
 
   it('persists transactions in Firestore and filters them by month', async () => {
-    const transaction = await addTransaction(SHARED_USER_ID, {
+    const transaction = await addTransaction(userId, {
       type: 'expense',
       title: 'Lunch',
       amountMinor: 15000,
@@ -83,17 +84,17 @@ describe('Firebase Firestore dbService', () => {
       occurredAt: '2026-11-15T12:00:00.000Z',
     });
 
-    const all = await getTransactions(SHARED_USER_ID);
+    const all = await getTransactions(userId);
     expect(all.length).toBe(1);
     expect(all[0].id).toBe(transaction.id);
     expect(all[0].title).toBe('Lunch');
   });
 
   it('does not reseed categories after the user removes them all', async () => {
-    const categories = await getCategories(SHARED_USER_ID);
+    const categories = await getCategories(userId);
     expect(categories.length).toBeGreaterThan(0);
 
-    await Promise.all(categories.map((category) => deleteCategory(SHARED_USER_ID, category.id)));
-    expect(await getCategories(SHARED_USER_ID)).toEqual([]);
+    await Promise.all(categories.map((category) => deleteCategory(userId, category.id)));
+    expect(await getCategories(userId)).toEqual([]);
   });
 });

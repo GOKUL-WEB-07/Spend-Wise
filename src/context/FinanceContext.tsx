@@ -140,7 +140,7 @@ export const FinanceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     loadAllData();
   }, [loadAllData]);
 
-  // Real-time sync for transactions across mobile and desktop
+  // Real-time sync for this browser's authenticated account
   useEffect(() => {
     if (!uid) return;
     const unsubscribe = subscribeToTransactions(

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { signInAnonymously } from 'firebase/auth';
 import { UserProfile } from '@/types';
-import { getUserProfile, saveUserProfile, SHARED_USER_ID } from '@/services/dbService';
-import { isFirebaseConfigured } from '@/lib/firebase/config';
+import { getUserProfile, saveUserProfile } from '@/services/dbService';
+import { auth, isFirebaseConfigured } from '@/lib/firebase/config';
 
 interface AppUser {
   uid: string;
@@ -24,9 +25,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function createSharedUser(): AppUser {
+function createAppUser(uid: string): AppUser {
   return {
-    uid: SHARED_USER_ID,
+    uid,
     email: '',
     displayName: 'SpendWise User',
   };
@@ -55,7 +56,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved === 'dark' || saved === 'light' ? saved : 'light';
   });
   const startupStarted = useRef(false);
-  const isFirebaseLive = isFirebaseConfigured();
+  const isFirebaseLive = isFirebaseConfigured() && Boolean(auth);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -67,14 +68,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(true);
     setError(null);
     try {
-      const sharedUser = createSharedUser();
-      let userProfile = await getUserProfile(sharedUser.uid);
+      if (!auth) {
+        throw new Error('Firebase is not configured. Check your Firebase environment variables.');
+      }
+
+      await auth.authStateReady();
+      const firebaseUser = auth.currentUser ?? (await signInAnonymously(auth)).user;
+      const appUser = createAppUser(firebaseUser.uid);
+      let userProfile = await getUserProfile(appUser.uid);
       if (!userProfile) {
-        userProfile = buildDefaultProfile(sharedUser);
+        userProfile = buildDefaultProfile(appUser);
         await saveUserProfile(userProfile);
       }
 
-      setUser(sharedUser);
+      setUser(appUser);
       setProfile(userProfile);
       if (userProfile.theme) {
         setTheme(userProfile.theme);

@@ -3,13 +3,8 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper functions
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-    
-    function isAllowedWorkspace(userId) {
-      return userId == 'spendwise_shared_user' || (isAuthenticated() && request.auth.uid == userId);
+    function ownsUserData(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
     
     function isValidPositiveAmount(amount) {
@@ -20,14 +15,13 @@ service cloud.firestore {
       return type in ['income', 'expense', 'savings_in', 'savings_out'];
     }
 
-    // User / shared workspace document match
     match /users/{userId} {
-      allow read, write: if isAllowedWorkspace(userId);
+      allow read, write: if ownsUserData(userId);
       
       // Transactions subcollection
       match /transactions/{transactionId} {
-        allow read, delete: if isAllowedWorkspace(userId);
-        allow create: if isAllowedWorkspace(userId)
+        allow read, delete: if ownsUserData(userId);
+        allow create: if ownsUserData(userId)
           && isValidTransactionType(request.resource.data.type)
           && isValidPositiveAmount(request.resource.data.amountMinor)
           && request.resource.data.title is string
@@ -35,7 +29,7 @@ service cloud.firestore {
           && request.resource.data.dateKey is string
           && request.resource.data.currency is string;
           
-        allow update: if isAllowedWorkspace(userId)
+        allow update: if ownsUserData(userId)
           && isValidTransactionType(request.resource.data.type)
           && isValidPositiveAmount(request.resource.data.amountMinor)
           && request.resource.data.title is string
@@ -45,30 +39,30 @@ service cloud.firestore {
       
       // Categories subcollection
       match /categories/{categoryId} {
-        allow read, write: if isAllowedWorkspace(userId);
+        allow read, write: if ownsUserData(userId);
       }
       
       // Budgets subcollection (keyed by monthKey, e.g., '2026-11')
       match /budgets/{monthKey} {
-        allow read, write: if isAllowedWorkspace(userId);
+        allow read, write: if ownsUserData(userId);
       }
       
       // Savings Goals subcollection
       match /savingsGoals/{goalId} {
-        allow read, delete: if isAllowedWorkspace(userId);
-        allow create, update: if isAllowedWorkspace(userId)
+        allow read, delete: if ownsUserData(userId);
+        allow create, update: if ownsUserData(userId)
           && request.resource.data.name is string
           && isValidPositiveAmount(request.resource.data.targetAmountMinor);
       }
       
       // Recurring Rules subcollection
       match /recurringRules/{ruleId} {
-        allow read, write: if isAllowedWorkspace(userId);
+        allow read, write: if ownsUserData(userId);
       }
       
       // Quick Actions subcollection
       match /quickActions/{actionId} {
-        allow read, write: if isAllowedWorkspace(userId);
+        allow read, write: if ownsUserData(userId);
       }
     }
     

@@ -26,8 +26,6 @@ import {
 } from '@/types';
 import { DEFAULT_CATEGORIES } from '@/lib/defaults';
 
-export const SHARED_USER_ID = 'spendwise_shared_user';
-
 function requireDb() {
   if (!isFirebaseConfigured() || !db) {
     throw new Error('Firebase is not configured. Check your .env file.');

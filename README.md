@@ -52,7 +52,9 @@ SpendWise is a production-quality, responsive personal finance and expense manag
 
 7. **Firebase-Powered, No-Login App**
    - Opens directly to the dashboard with no visible login or sign-up flow.
-   - Saves the profile, theme, transactions, budgets, categories, savings goals, and recurring rules to Cloud Firestore.
+   - Uses Firebase Anonymous Authentication to keep each browser's profile and Firestore records private to its UID.
+   - Stores the profile, theme, transactions, budgets, categories, savings goals, and recurring rules in Cloud Firestore.
+   - Anonymous accounts are browser-specific; they do not sync across devices and cannot be recovered if browser data is cleared.
    - Starts with no sample transactions, budgets, income, savings goals, or recurring rules.
    - Starter categories are seeded on first use; no example financial records are created.
 
@@ -104,6 +106,8 @@ The GitHub Actions workflow builds and deploys the app when changes are pushed t
 
 The app is published at `https://gokul-web-07.github.io/Spend-Wise/`.
 
+In Firebase Console, enable **Authentication → Sign-in method → Anonymous**. Deploy the restrictive Firestore rules with `firebase deploy --only firestore:rules`. Once the Firebase secrets and Pages source are set, run **Deploy to GitHub Pages** from the Actions tab to publish.
+
 ### 5. Install from a Browser
 
 Run the production build and preview server:
@@ -121,7 +125,7 @@ The installed app uses the same Firestore data as the website.
 
 ## 💾 Firestore Data
 
-The app requires Firebase configuration and an internet connection. Data is stored in Cloud Firestore rather than in browser storage.
+The app requires Firebase configuration, enabled Anonymous Authentication, and an internet connection. Each browser gets its own Firebase UID. Existing records under the former shared workspace are not automatically migrated.
 
 ---
 
