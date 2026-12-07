@@ -28,10 +28,10 @@ const FirebaseStartup: React.FC = () => {
     return (
       <main className="min-h-screen flex items-center justify-center bg-background p-4 text-text-primary">
         <div role="alert" className="w-full max-w-lg rounded-xl border border-red-200 bg-white p-6 shadow-card dark:border-red-900 dark:bg-slate-900">
-          <h1 className="text-lg font-semibold">Could not connect to your account</h1>
+          <h1 className="text-lg font-semibold">Could not connect to Firebase</h1>
           <p className="mt-2 text-sm text-text-secondary">{error || 'Firebase could not be initialized.'}</p>
           <p className="mt-2 text-xs text-text-secondary">
-            Check your connection and confirm Anonymous sign-in is enabled in Firebase Authentication.
+            Check your internet connection and confirm your Firestore Security Rules allow access to the shared workspace.
           </p>
           <button
             type="button"

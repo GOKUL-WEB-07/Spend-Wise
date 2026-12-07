@@ -22,14 +22,14 @@ const NAV_ITEMS = [
 
 export const Sidebar: React.FC = () => {
   return (
-    <aside className="hidden lg:flex flex-col w-64 border-r border-border bg-white h-screen sticky top-0 shrink-0 select-none">
+    <aside className="hidden lg:flex flex-col w-64 border-r border-border dark:border-slate-800 bg-white dark:bg-slate-950 h-screen sticky top-0 shrink-0 select-none transition-colors">
       {/* Brand logo */}
-      <div className="flex items-center gap-3 px-6 h-16 border-b border-border">
+      <div className="flex items-center gap-3 px-6 h-16 border-b border-border dark:border-slate-800">
         <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center text-white shadow-sm">
           <WalletCards className="w-5 h-5" />
         </div>
         <div>
-          <span className="font-bold text-lg tracking-tight text-slate-900">SpendWise</span>
+          <span className="font-bold text-lg tracking-tight text-slate-900 dark:text-slate-100">SpendWise</span>
           <span className="block text-[10px] text-primary font-medium tracking-wide uppercase">Financial Insights</span>
         </div>
       </div>

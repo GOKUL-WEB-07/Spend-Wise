@@ -1,8 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { signInAnonymously } from 'firebase/auth';
 import { UserProfile } from '@/types';
-import { getUserProfile, saveUserProfile } from '@/services/dbService';
-import { auth, isFirebaseConfigured } from '@/lib/firebase/config';
+import { getUserProfile, saveUserProfile, SHARED_USER_ID } from '@/services/dbService';
+import { isFirebaseConfigured } from '@/lib/firebase/config';
 
 interface AppUser {
   uid: string;
@@ -25,9 +24,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-function createAppUser(uid: string): AppUser {
+function createSharedUser(): AppUser {
   return {
-    uid,
+    uid: SHARED_USER_ID,
     email: '',
     displayName: 'SpendWise User',
   };
@@ -56,7 +55,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved === 'dark' || saved === 'light' ? saved : 'light';
   });
   const startupStarted = useRef(false);
-  const isFirebaseLive = isFirebaseConfigured() && Boolean(auth);
+  const isFirebaseLive = isFirebaseConfigured();
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -67,27 +66,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const initializeFirebaseProfile = useCallback(async () => {
     setLoading(true);
     setError(null);
+    const sharedUser = createSharedUser();
     try {
-      if (!auth) {
-        throw new Error('Firebase is not configured. Check your Firebase environment variables.');
-      }
-
-      await auth.authStateReady();
-      const firebaseUser = auth.currentUser ?? (await signInAnonymously(auth)).user;
-      const appUser = createAppUser(firebaseUser.uid);
-      let userProfile = await getUserProfile(appUser.uid);
+      let userProfile = await getUserProfile(sharedUser.uid);
       if (!userProfile) {
-        userProfile = buildDefaultProfile(appUser);
+        userProfile = buildDefaultProfile(sharedUser);
         await saveUserProfile(userProfile);
       }
 
-      setUser(appUser);
+      setUser(sharedUser);
       setProfile(userProfile);
       if (userProfile.theme) {
         setTheme(userProfile.theme);
       }
     } catch (initializationError) {
       console.error('Firebase startup error:', initializationError);
+      setUser(sharedUser);
+      setProfile(buildDefaultProfile(sharedUser));
       setError(
         initializationError instanceof Error
           ? initializationError.message
